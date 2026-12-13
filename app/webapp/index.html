@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{SHOP}}</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0f1115;--card:#1a1d24;--text:#f2f4f8;--muted:#8b93a3;--accent:#3b82f6;--ok:#22c55e;--bad:#ef4444;--line:#2a2f3a}
+@media (prefers-color-scheme:light){:root{--bg:#f4f6fa;--card:#fff;--text:#14171c;--muted:#6b7280;--line:#e5e7eb}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"Noto Sans Khmer","Khmer OS",system-ui,sans-serif;background:var(--bg);color:var(--text);padding:0 12px 80px;padding-top:env(safe-area-inset-top)}
+header{position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:17px}
+.bal{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chip{flex:none;background:var(--card);border:1px solid var(--line);color:var(--text);padding:8px 14px;border-radius:999px;font:inherit;font-size:14px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.note{background:var(--card);border-left:3px solid var(--accent);padding:10px 12px;border-radius:8px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px #0000001a;animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.name{font-weight:600;font-size:15px}
+.desc{color:var(--muted);font-size:13px;margin-top:4px;white-space:pre-wrap}
+.price{color:var(--ok);font-weight:700}
+.stock{color:var(--muted);font-size:12px}
+.btn{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:0;border-radius:12px;padding:9px 16px;font:inherit;font-weight:600;font-size:14px}
+.btn:disabled{opacity:.4}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:12px;font:inherit;font-size:14px}
+nav button.on{color:var(--accent);font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+code{display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px;font-size:13px;word-break:break-all;white-space:pre-wrap;user-select:all}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:9;max-width:90%}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:8}
+.modal>div{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<header><h1>🛍 {{SHOP}}</h1><div class="bal" id="bal">$0.00</div></header>
+<div id="shop"><div class="chips" id="chips"></div><div id="list"></div></div>
+<div id="orders" style="display:none"></div>
+<nav><button id="n1" class="on" onclick="tab(1)">🛒 ផលិតផល</button><button id="n2" onclick="tab(2)">🏪 ការបញ្ជាទិញ</button></nav>
+<div class="modal" id="modal"><div id="mbody"></div></div>
+<div id="toast"></div>
+<script>
+const tg=window.Telegram.WebApp;tg.ready();tg.expand();
+let D=null,cur=null;
+const $=id=>document.getElementById(id);
+const usd=x=>'$'+Number(x).toFixed(2);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2500)}
+async function api(path,body){
+  try{
+    const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Init-Data':tg.initData,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+    return await r.json();
+  }catch(e){return {error:'net'}}
+}
+async function load(){
+  D=await api('/api/catalog');
+  if(D.error){$('list').innerHTML='<div class="empty">'+(D.error==='auth'?'សូមបើកតាមរយៈ Telegram bot':'❌ មានបញ្ហាបណ្តាញ សូមព្យាយាមម្តងទៀត')+'</div>';return}
+  $('bal').textContent=usd(D.user.balance);
+  if(!cur||!D.categories.find(c=>c.id===cur))cur=D.categories[0]?.id;
+  render();
+}
+function render(){
+  if(!D.open){$('chips').innerHTML='';$('list').innerHTML='<div class="empty">🔒 ហាងបិទបណ្តោះអាសន្ន</div>';return}
+  $('chips').innerHTML=D.categories.map(c=>`<button class="chip ${c.id===cur?'on':''}" onclick="pick(${c.id})">${esc(c.icon)} ${esc(c.name)}</button>`).join('');
+  const c=D.categories.find(x=>x.id===cur);
+  if(!c){$('list').innerHTML='<div class="empty">មិនទាន់មានផលិតផល</div>';return}
+  $('list').innerHTML=(c.note?`<div class="note">📌 ${esc(c.note)}</div>`:'')+
+   (c.products.map(p=>`<div class="card"><div class="row"><div><div class="name">${esc(p.name)}</div><div class="stock">ស្តុក: ${p.stock}</div></div>
+   <div style="text-align:right"><div class="price">${usd(p.price)}</div><button class="btn" ${p.stock?'':'disabled'} onclick="ask(${p.id})">${p.stock?'ទិញ':'អស់ស្តុក'}</button></div></div>
+   ${p.descr?`<div class="desc">${esc(p.descr)}</div>`:''}</div>`).join('')||'<div class="empty">គ្មានផលិតផល</div>');
+}
+function pick(id){cur=id;render()}
+function find(pid){for(const c of D.categories)for(const p of c.products)if(p.id===pid)return p}
+function ask(pid){
+  const p=find(pid);
+  $('mbody').innerHTML=`<div class="name" style="font-size:17px">${esc(p.name)}</div><div class="desc">${esc(p.descr)}</div>
+   <div class="row" style="margin:14px 0"><span>តម្លៃ</span><span class="price">${usd(p.price)}</span></div>
+   <div class="row" style="margin-bottom:14px"><span>សមតុល្យ</span><span>${usd(D.user.balance)}</span></div>
+   <div class="row"><button class="btn" style="background:var(--line);color:var(--text);flex:1" onclick="closeM()">បោះបង់</button>
+   <button class="btn" style="flex:2" id="ok" onclick="doBuy(${pid})">✅ បញ្ជាក់ការទិញ</button></div>`;
+  $('modal').style.display='flex';
+}
+function closeM(){$('modal').style.display='none'}
+async function doBuy(pid){
+  $('ok').disabled=true;
+  const r=await api('/api/buy',{product_id:pid});
+  if(r.ok){
+    D.user=r.user;$('bal').textContent=usd(r.user.balance);
+    $('mbody').innerHTML=`<div class="name" style="font-size:17px">✅ ទិញជោគជ័យ!</div><code>${esc(r.content)}</code>
+     <div class="row" style="margin-top:14px"><button class="btn" style="flex:1" onclick="copy(${esc(JSON.stringify(r.content))})">📋 Copy</button>
+     <button class="btn" style="flex:1;background:var(--line);color:var(--text)" onclick="closeM();load()">បិទ</button></div>`;
+    tg.HapticFeedback?.notificationOccurred('success');
+  }else{
+    closeM();
+    toast({nomoney:'❌ សមតុល្យមិនគ្រប់គ្រាន់ — បញ្ចូលទឹកប្រាក់ក្នុង bot',nostock:'❌ អស់ស្តុក',closed:'🔒 ហាងបិទ'}[r.error]||'❌ មានបញ្ហា');
+    load();
+  }
+}
+function copy(t){navigator.clipboard?.writeText(t).then(()=>toast('Copied ✅'),()=>toast('សូមចុចសរសេរជ្រើសយក'))}
+async function loadOrders(){
+  const r=await api('/api/orders');
+  if(r.error==='net'){$('orders').innerHTML='<div class="empty">❌ មានបញ្ហាបណ្តាញ</div>';return}
+  $('orders').innerHTML=(r.orders||[]).map(o=>`<div class="card"><div class="row"><div class="name">#${o.id} · ${esc(o.product)}</div><div class="price">${usd(o.price)}</div></div>
+   <div class="stock">${esc(o.created)}</div><code>${esc(o.content)}</code></div>`).join('')||'<div class="empty">មិនទាន់មានការបញ្ជាទិញ</div>';
+}
+function tab(n){
+  $('shop').style.display=n===1?'':'none';$('orders').style.display=n===2?'':'none';
+  $('n1').className=n===1?'on':'';$('n2').className=n===2?'on':'';
+  if(n===2)loadOrders();else load();
+}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
+load();
+</script>
+</body>
+</html>

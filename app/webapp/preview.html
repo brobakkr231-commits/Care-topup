@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Care Shop — look preview</title>
+<style>
+:root{--bg:#0e1621;--bar:#17212b;--btn:#2b3643;--txt:#fff;--mut:#7f91a4;--blue:#2f7cf6;--green:#2e7d32;--red:#b0413e;--bubble:#182533}
+*{box-sizing:border-box;margin:0}
+body{background:#05080c;font-family:"Noto Sans Khmer",system-ui,sans-serif;color:var(--txt);display:flex;flex-direction:column;align-items:center;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;justify-content:center}
+.tabs button{background:#1b2633;color:#cbd5e1;border:1px solid #2b3643;padding:8px 14px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.phone{width:390px;max-width:100%;height:760px;background:var(--bg);border-radius:28px;border:6px solid #1c2733;display:flex;flex-direction:column;overflow:hidden}
+.top{background:var(--bar);padding:12px 14px;display:flex;align-items:center;gap:10px}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:grid;place-items:center;font-size:13px;font-weight:700}
+.top b{font-size:15px;display:block;font-style:italic}.top small{color:var(--mut);font-size:12px}
+.chat{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;background:#0008;color:#cbd5e1;font-size:12px;padding:2px 10px;border-radius:999px;margin:4px 0}
+.bubble{background:var(--bubble);border-radius:14px;padding:9px 12px;font-size:14px;line-height:1.45;max-width:92%;white-space:pre-wrap}
+.bubble .t{color:var(--mut);font-size:11px;text-align:right;margin-top:2px}
+.ik{display:flex;flex-direction:column;gap:4px;margin-top:4px;max-width:92%}
+.ik .r{display:flex;gap:4px}
+.ik button{flex:1;background:#2b364399;color:#fff;border:0;border-radius:9px;padding:10px 6px;font:inherit;font-size:14px;cursor:pointer}
+.ik .g{background:var(--green)}.ik .d{background:var(--red)}.ik .on{outline:2px solid #5aa9ff66}
+.inp{background:var(--bar);padding:8px;display:flex;gap:8px;align-items:center}
+.menu{background:var(--blue);padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.field{flex:1;background:#0e1621;border-radius:999px;padding:9px 14px;color:var(--mut);font-size:14px}
+.kbd{background:var(--bar);padding:8px;display:flex;flex-direction:column;gap:6px}
+.kbd .r{display:flex;gap:6px}
+.kbd span{flex:1;background:var(--btn);border-radius:8px;padding:12px 6px;text-align:center;font-size:14px}
+.note{color:var(--mut);font-size:12px;margin-top:12px;max-width:390px;text-align:center}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="tabs">
+  <button class="on" onclick="go(0)">ម៉ឺនុយមេ</button>
+  <button onclick="go(1)">Admin: ប្រភេទ</button>
+  <button onclick="go(2)">Support chat</button>
+</div>
+
+<div class="phone">
+  <div class="top"><div class="av">CS</div><div><b>Care Shop</b><small>bot</small></div></div>
+
+  <!-- screen 0 -->
+  <div class="chat s" id="s0">
+    <div class="day">Today</div>
+    <div class="bubble">សូមស្វាគមន៍មកកាន់ហាងរបស់យើង! 🎮<div class="t">07:58</div></div>
+  </div>
+
+  <!-- screen 1 -->
+  <div class="chat s hide" id="s1">
+    <div class="bubble">📁 <b>Free Fire</b>
+🆔 ID: <code>3</code>
+📌 ដាក់ ID ឱ្យត្រឹមត្រូវ មុនទិញ<div class="t">07:58</div></div>
+    <div class="ik">
+      <div class="r"><button>✅ 100 Diamonds · $1.25 · [12]</button></div>
+      <div class="r"><button>➕ Add product</button></div>
+      <div class="r"><button class="d">🔒 Close all</button><button class="g">🔓 Open all</button></div>
+      <div class="r"><button class="on">✅ Same picture for all</button><button>🖼 Pictures one by one</button></div>
+      <div class="r"><button>✏️ Rename</button><button>😀 Icon</button><button>🖼 Banner</button></div>
+      <div class="r"><button>📌 Note under ID</button></div>
+      <div class="r"><button>⬆️ Move up</button><button>⬇️ Move down</button></div>
+      <div class="r"><button class="d">🗑 Delete</button></div>
+      <div class="r"><button>⬅️ Categories</button></div>
+    </div>
+  </div>
+
+  <!-- screen 2 -->
+  <div class="chat s hide" id="s2">
+    <div class="day">Today</div>
+    <div class="bubble">🎤 0:02 ▮▮▮▯▮▮▯▮▮▮▮▯▮
+💬 លីសា ហេងសេងលីសា (8825636895)<div class="t">07:59</div></div>
+    <div class="ik"><div class="r"><button class="g">↩️ Reply</button><button class="d">❌ End chat</button></div></div>
+  </div>
+
+  <div class="inp"><div class="menu">🛍 Shop</div><div class="field">ចុចប៊ូតុងខាងក្រោម...</div></div>
+  <div class="kbd" id="kbd">
+    <div class="r"><span>🧑‍🚀 គណនី</span><span>🛒 ផលិតផល</span></div>
+    <div class="r"><span>✈️ Support</span></div>
+    <div class="r"><span>💲 បញ្ចូលទឹកប្រាក់</span><span>🏪 ការបញ្ជាទិញ</span></div>
+    <div class="r"><span>📖 របៀបប្រើប្រាស់</span><span>🛍 SHOP APP</span></div>
+    <div class="r"><span>⚙️ Admin Panel</span></div>
+  </div>
+</div>
+<p class="note">Preview of the look only. Colours (green / red buttons) use Telegram's button styles; the real bot is bot.py.</p>
+<script>
+function go(n){
+  document.querySelectorAll('.s').forEach((e,i)=>e.classList.toggle('hide',i!==n));
+  document.querySelectorAll('.tabs button').forEach((b,i)=>b.classList.toggle('on',i===n));
+}
+</script>
+</body>
+</html>
